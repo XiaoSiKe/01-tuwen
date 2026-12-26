@@ -1,0 +1,63 @@
+<h1 align="center">🖼️ 零一图文</h1>
+
+<p align="center">把一段中文排成黑底白字的抖音图文，短文一张，长文自动分页，导出 4K PNG。</p>
+
+<p align="center"><a href="https://github.com/XiaoSiKe/01-tuwen/releases/latest/download/01-tuwen.html">下载离线排版器</a> · <a href="https://github.com/XiaoSiKe/01-tuwen/releases/latest/download/01-tuwen.zip">下载 Skill</a> · <a href="#安装-skill">安装 Skill</a> · <a href="#命令行出图">命令行出图</a></p>
+
+<p align="center"><img src="docs/editor.png" alt="零一图文离线排版器，左侧粘贴正文并选择画幅，右侧实时预览黑底图文" width="100%"></p>
+
+> [!IMPORTANT]
+> 成图自带「零一扬 AI」头像、蓝勾、账号 @01Yang2026 和零一玩家标志。公开发布前请核对署名。离线排版器在浏览器里处理正文，保存图片后由你决定是否发布。
+
+## 用浏览器排一张图
+
+1. 下载并打开 `01-tuwen.html`。点「查看样文」试排，或直接粘贴自己的正文。
+2. 段落之间空一行。单次换行会自动合并。诗行、对话需要各自独立时，用空行隔开，再取消勾选「优先单图」。
+3. 选好画幅，点「导出 4K PNG」。多页时可逐张保存，也可以一次下载 ZIP。
+
+| 画幅 | 导出尺寸 | 用途 |
+| --- | --- | --- |
+| 3∶4 | 2880 × 3840 | 默认图文 |
+| 9∶16 | 2160 × 3840 | 全屏竖版 |
+
+每行最多 28 个字符，右侧留出约 17% 给互动按钮。排不下一张时，排版器会尝试合并相邻短段。仍放不下就按原段落分页，字号和行距保持不变。
+
+日期默认取本机当天。右上角时间从当天零点到当前分钟随机选取，整组共用。点「随机换时间」可以重选。
+
+## 安装 Skill
+
+解压 [01-tuwen.zip](https://github.com/XiaoSiKe/01-tuwen/releases/latest/download/01-tuwen.zip)，将整个 `01-tuwen` 文件夹放入 `~/.agents/skills/`，确认能找到 `~/.agents/skills/01-tuwen/SKILL.md`。在新会话里试试这两句。
+
+- `用 $01-tuwen 排下面的文案，保留原文和分段，导出 3∶4 图文。`
+- `用 $01-tuwen 提取这张截图里的正文，去掉界面和重复署名，导出 9∶16 竖图。`
+
+截图由支持读图的助手提取正文。离线排版器和命令行接收纯文本。自动出图需要 Node.js、Playwright 和 Chrome 或 Chromium，环境安装见下节。
+
+## 命令行出图
+
+在解压后的 `01-tuwen` 目录运行。若使用仓库源码，先进入 [skills/01-tuwen](skills/01-tuwen)。以下命令适用于已安装 Node.js 22 或更新版本的 macOS 或 Linux 环境。
+
+```sh
+npm install --no-save --no-package-lock playwright
+npx playwright install chromium
+```
+
+本机已有 Chrome 时可跳过第二行。直接从终端传入正文即可试排。
+
+```sh
+node scripts/render.cjs --out "$PWD/成图" <<'TEXT'
+把今天想说的话，写下来。
+
+下一段，从一个空行开始。
+TEXT
+```
+
+也可以从 UTF-8 文本文件读取，保留原段落并导出竖屏版。
+
+```sh
+node scripts/render.cjs --input "$PWD/正文.txt" --out "$PWD/竖屏成图" --ratio 9x16 --keep-paragraphs
+```
+
+用 `--date YYYY-MM-DD` 指定日期。输出目录已有同名图片时，脚本会停止，请换一个目录再运行。字体优先使用苹方简体，其他系统可安装思源黑体或 Noto Sans CJK SC。
+
+[排版规则](skills/01-tuwen/SKILL.md) · [导出脚本](skills/01-tuwen/scripts/render.cjs) · [离线排版器源码](skills/01-tuwen/assets/零一图文.html)

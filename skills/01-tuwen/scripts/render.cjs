@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+// Same renderer and page breaks as the offline editor. Reads UTF-8 from file or stdin.
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const {pathToFileURL} = require('node:url');
+const {parseArgs} = require('node:util');
+
+function browserEngine() {
+  const runtime = path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+  for (const name of ['playwright',runtime]) {
+    try { return require(name).chromium; }
+    catch (err) { if (err.code !== 'MODULE_NOT_FOUND') throw err; }
+  }
+  throw new Error('找不到本机 Playwright。可直接用浏览器打开 assets/零一图文.html。');
+}
+
+async function main() {
+  const {values:opt} = parseArgs({options:{
+    input:{type:'string'}, out:{type:'string'}, ratio:{type:'string',default:'3x4'},
+    date:{type:'string'}, 'keep-paragraphs':{type:'boolean'}, help:{type:'boolean'}
+  }});
+  if(opt.help){
+    console.log('node scripts/render.cjs --input 文案.txt --out 成图 [--ratio 3x4|9x16] [--date YYYY-MM-DD] [--keep-paragraphs]\n省略 --input 时从标准输入读取。');
+    return;
+  }
+  if(!opt.out || !['3x4','9x16'].includes(opt.ratio)) throw Error('请指定 --out 输出目录，画幅可选 3x4 或 9x16。');
+  if(!opt.input && process.stdin.isTTY)throw Error('请提供 --input 文案.txt 或通过标准输入传入文案。');
+  const source = fs.readFileSync(opt.input||0,'utf8').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+  if(!source) throw Error('正文为空，未生成图片。');
+  const out=path.resolve(opt.out);
+  const chromium=browserEngine();
+  const browser=await chromium.launch({channel:'chrome',headless:true}).catch(()=>chromium.launch({headless:true}));
+  const stage=fs.mkdtempSync(path.join(os.tmpdir(),'01-tuwen-'));
+  try {
+    const page=await browser.newPage({offline:true});
+    const html=path.resolve(__dirname,'../assets/零一图文.html');
+    await page.goto(pathToFileURL(html).href);
+    await page.waitForFunction(()=>ready, null, {timeout:10000});
+    const meta=await page.evaluate(({source,opt})=>{
+      copy.value=source;
+      $('#single').checked=!opt['keep-paragraphs'];
+      format.value=opt.ratio;
+      if(opt.date){
+        date.value=opt.date;
+        if(date.value!==opt.date)throw Error('日期请使用有效的 YYYY-MM-DD。');
+        autoDate=false;
+      }
+      update();
+      autoDate=false;
+      const lines=pages.flat();
+      if(lines.map(r=>r.row.join('')).join('')!==paragraphs(source).join('') ||
+         pages.some(pg=>!pg.length) || lines.some(r=>r.row.length>maxChars||!r.row.length||r.y+r.size>bodyArea().height+.01)){
+        throw Error('正文或行宽核对失败，已停止导出。');
+      }
+      for(let i=1;i<pages.length;i++){
+        const tail=pages[i-1].at(-1);
+        if(tail.y+(tail.last?spacing.paragraphStep:spacing.lineStep)+baseSize<=bodyArea().height){
+          throw Error('发现提前分页，已停止导出。');
+        }
+      }
+      const lineCounts=pages.map(pg=>pg.length);
+      const coverage=pages.map(pg=>Math.round(100*(pg.at(-1).y+baseSize)/bodyArea().height));
+      return {lineCounts,coverage,paragraphCount:lines.filter(r=>r.last).length,spacing, date:date.value,time:$('#clock').value,width:exportWidth(),height:3840,
+              files:pages.map((_,i)=>pageName(i))};
+    },{source,opt});
+    const targets=meta.files.map(name=>path.join(out,name));
+    if(targets.some(f=>fs.existsSync(f)))throw Error('已有同名图片，请改用新的 --out 目录。');
+    for(const [i,name] of meta.files.entries()){
+      const data=await page.evaluate(async i=>{
+        const blob=await png4k(i);
+        return await new Promise((resolve,reject)=>{
+          const r=new FileReader();
+          r.onload=()=>resolve(r.result.split(',')[1]);
+          r.onerror=reject;r.readAsDataURL(blob);
+        });
+      },i);
+      const buf=Buffer.from(data,'base64');
+      if(buf.toString('ascii',1,4)!=='PNG'||buf.readUInt32BE(16)!==meta.width||buf.readUInt32BE(20)!==meta.height)
+        throw Error('PNG 尺寸异常');
+      fs.writeFileSync(path.join(stage,name),buf);
+    }
+    fs.mkdirSync(out,{recursive:true});
+    meta.files.forEach((name,i)=>fs.copyFileSync(path.join(stage,name),targets[i],fs.constants.COPYFILE_EXCL));
+    console.log(JSON.stringify({...meta,files:targets},null,2));
+  } finally {
+    fs.rmSync(stage,{recursive:true,force:true});
+    await browser.close();
+  }
+}
+main().catch(err=>{console.error(err.message);process.exitCode=1});
