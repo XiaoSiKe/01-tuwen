@@ -1,10 +1,10 @@
 <h1 align="center">🖼️ 零一图文</h1>
 
-<p align="center">把一段中文排成黑底白字的抖音图文，短文一张，长文自动分页，导出 4K PNG。</p>
+<p align="center">将中文文案排成黑底白字的抖音图文，自动调整字号和行距，导出 4K PNG。</p>
 
 <p align="center"><a href="https://github.com/XiaoSiKe/01-tuwen/releases/latest/download/01-tuwen.html">下载离线排版器</a> · <a href="https://github.com/XiaoSiKe/01-tuwen/releases/latest/download/01-tuwen.zip">下载 Skill</a> · <a href="#安装-skill">安装 Skill</a> · <a href="#命令行出图">命令行出图</a></p>
 
-<p align="center"><img src="docs/editor.png" alt="零一图文离线排版器，左侧粘贴正文并选择画幅，右侧实时预览黑底图文" width="100%"></p>
+<p align="center"><img src="docs/editor.png" alt="零一图文离线排版器，左侧粘贴正文并选择画幅，右侧实时预览底部留 4% 安全边距的满版图文" width="100%"></p>
 
 > [!IMPORTANT]
 > 成图自带「零一扬 AI」头像、蓝勾、账号 @01Yang2026 和零一玩家标志。公开发布前请核对署名。离线排版器在浏览器里处理正文，保存图片后由你决定是否发布。
@@ -20,7 +20,9 @@
 | 3∶4 | 2880 × 3840 | 默认图文 |
 | 9∶16 | 2160 × 3840 | 全屏竖版 |
 
-每行最多 28 个字符，右侧留出约 17% 给互动按钮。排不下一张时，排版器会尝试合并相邻短段。仍放不下就按原段落分页，字号和行距保持不变。
+**每张图底部只留 4% 安全边距。** 两种画幅都从最后一行可见文字的下缘量起，导出时留 154 像素。正文右侧留出约 17% 给互动按钮。
+
+排版器根据字数、实际字宽、段落和画幅调整字号与行距。短文自动放大，每行最多 28 个字符。长文先尝试合并相邻短段，仍放不下时均衡分页。整组字号一致，每页单独调整行距和段距，末页也能排满。
 
 日期默认取本机当天。右上角时间从当天零点到当前分钟随机选取，整组共用。点「随机换时间」可以重选。
 
@@ -59,5 +61,7 @@ node scripts/render.cjs --input "$PWD/正文.txt" --out "$PWD/竖屏成图" --ra
 ```
 
 用 `--date YYYY-MM-DD` 指定日期。输出目录已有同名图片时，脚本会停止，请换一个目录再运行。字体优先使用苹方简体，其他系统可安装思源黑体或 Noto Sans CJK SC。
+
+脚本会逐页核对底部边距。输出结果的 `pageSpacing` 记录各页字号、行距和段距（按 1206 宽的设计稿计算），`bottomPixels` 记录导出图片底部的实际像素数。
 
 [排版规则](skills/01-tuwen/SKILL.md) · [导出脚本](skills/01-tuwen/scripts/render.cjs) · [离线排版器源码](skills/01-tuwen/assets/零一图文.html)

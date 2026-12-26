@@ -50,31 +50,30 @@ async function main() {
       autoDate=false;
       const lines=pages.flat();
       if(lines.map(r=>r.row.join('')).join('')!==paragraphs(source).join('') ||
-         pages.some(pg=>!pg.length) || lines.some(r=>r.row.length>maxChars||!r.row.length||r.y+r.size>bodyArea().height+.01)){
-        throw Error('正文或行宽核对失败，已停止导出。');
-      }
-      for(let i=1;i<pages.length;i++){
-        const tail=pages[i-1].at(-1);
-        if(tail.y+(tail.last?spacing.paragraphStep:spacing.lineStep)+baseSize<=bodyArea().height){
-          throw Error('发现提前分页，已停止导出。');
-        }
+         pages.some(pg=>!pg.length || pg.some((r,i)=>i && r.y<=pg[i-1].y)) ||
+         lines.some(r=>!r.row.length || r.row.length>maxChars || r.y+r.size>bodyArea().height+.01 ||
+            r.row.reduce((sum,ch)=>sum+width(ch)*r.size,0)>columnWidth+.01)){
+        throw Error('正文或版面核对失败，已停止导出。');
       }
       const lineCounts=pages.map(pg=>pg.length);
-      const coverage=pages.map(pg=>Math.round(100*(pg.at(-1).y+baseSize)/bodyArea().height));
-      return {lineCounts,coverage,paragraphCount:lines.filter(r=>r.last).length,spacing, date:date.value,time:$('#clock').value,width:exportWidth(),height:3840,
+      const coverage=pages.map(pg=>Math.round(100*(pg.at(-1).y+pg.at(-1).size)/bodyArea().height));
+      return {lineCounts,coverage,paragraphCount:lines.filter(r=>r.last).length,
+              pageSpacing:[],date:date.value,time:$('#clock').value,width:exportWidth(),height:3840,
               files:pages.map((_,i)=>pageName(i))};
     },{source,opt});
     const targets=meta.files.map(name=>path.join(out,name));
     if(targets.some(f=>fs.existsSync(f)))throw Error('已有同名图片，请改用新的 --out 目录。');
     for(const [i,name] of meta.files.entries()){
-      const data=await page.evaluate(async i=>{
-        const blob=await png4k(i);
+      const {data,stats}=await page.evaluate(async i=>{
+        const stats={};
+        const blob=await png4k(i,stats);
         return await new Promise((resolve,reject)=>{
           const r=new FileReader();
-          r.onload=()=>resolve(r.result.split(',')[1]);
+          r.onload=()=>resolve({data:r.result.split(',')[1],stats});
           r.onerror=reject;r.readAsDataURL(blob);
         });
       },i);
+      meta.pageSpacing.push(stats);
       const buf=Buffer.from(data,'base64');
       if(buf.toString('ascii',1,4)!=='PNG'||buf.readUInt32BE(16)!==meta.width||buf.readUInt32BE(20)!==meta.height)
         throw Error('PNG 尺寸异常');
@@ -82,10 +81,11 @@ async function main() {
     }
     fs.mkdirSync(out,{recursive:true});
     meta.files.forEach((name,i)=>fs.copyFileSync(path.join(stage,name),targets[i],fs.constants.COPYFILE_EXCL));
-    console.log(JSON.stringify({...meta,files:targets},null,2));
+    console.log(JSON.stringify({...meta,spacing:meta.pageSpacing[0],files:targets},null,2));
   } finally {
     fs.rmSync(stage,{recursive:true,force:true});
     await browser.close();
   }
 }
-main().catch(err=>{console.error(err.message);process.exitCode=1});
+module.exports={browserEngine};
+if(require.main===module)main().catch(err=>{console.error(err.message);process.exitCode=1});

@@ -1,4 +1,4 @@
 interface:
   display_name: "零一图文"
-  short_description: "将文案排成零一扬 AI 黑底图文，优先单图并导出 4K PNG"
-  default_prompt: "用 $01-tuwen 把下面的文案排成零一扬 AI 抖音图文，优先一张放下全文，放不下再分页，导出 4K PNG。"
+  short_description: "零一扬 AI 黑底图文，自动调整字号和行距，底部留 4%，导出 4K PNG"
+  default_prompt: "用 $01-tuwen 把下面的文案排成零一扬 AI 抖音图文，根据字数自动调整字号和行距，优先单图，每张底部只留 4% 安全边距，导出 4K PNG。"
