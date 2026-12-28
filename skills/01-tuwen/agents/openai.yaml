@@ -1,4 +1,4 @@
 interface:
   display_name: "零一图文"
-  short_description: "零一扬 AI 黑底图文，自动调整字号和行距，底部留 4%，导出 4K PNG"
-  default_prompt: "用 $01-tuwen 把下面的文案排成零一扬 AI 抖音图文，根据字数自动调整字号和行距，优先单图，每张底部只留 4% 安全边距，导出 4K PNG。"
+  short_description: "零一扬 AI 紧凑图文，首句放大加粗，按语意断行，底部只留 4%"
+  default_prompt: "用 $01-tuwen 把下面的文案排成零一扬 AI 紧凑版图文，沿用排版器默认字号（1156 宽时正文 30.9，首句大 15% 并加粗），按语意断行，检查并列句和结尾的停顿，保持行距和段距，每张底部只留 4%，导出 PNG。"
